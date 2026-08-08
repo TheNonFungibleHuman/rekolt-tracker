@@ -1,0 +1,13 @@
+# IDE directories and files — never committed (spec 5)
+.idea/
+*.iml
+out/
+
+# Build output — never committed (spec 5)
+target/
+*.class
+*.jar
+
+# OS noise
+.DS_Store
+Thumbs.db
