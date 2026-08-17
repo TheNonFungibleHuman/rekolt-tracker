@@ -1,0 +1,159 @@
+import java.util.Scanner;
+
+public class RekoltTracker {
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        int option = 0;
+        do {
+            System.out.println("\n  REKOLT PRODUCE TRACKER - season 2026");
+            System.out.println("  1. Record a delivery          3. Generate the season report");
+            System.out.println("  2. Season figures on screen   4. Exit");
+            System.out.print("\n  Choose an option: ");
+
+            if (scanner.hasNextInt()) {
+                option = scanner.nextInt();
+                switch (option) {
+                    case 1:
+                        recordDelivery(scanner);
+                        break;
+                    case 2:
+                        showSeasonFigures();
+                        break;
+                    case 3:
+                        System.out.println("  (Season report generation is coming in Objective 6)");
+                        break;
+                    case 4:
+                        System.out.println("  Goodbye.");
+                        break;
+                    default:
+                        System.out.println("  Please choose an option between 1 and 4.");
+                }
+            } else {
+                System.out.println("  Invalid input. Enter a number 1 to 4.");
+                scanner.next();
+            }
+        } while (option != 4);
+    }
+
+    public static void recordDelivery(Scanner scanner) {
+        System.out.print("\n  Member identifier              : ");
+        String memberId = scanner.next();
+
+        System.out.print("  Produce code (MZE/BNS/POT/TEA) : ");
+        String code = scanner.next().toUpperCase();
+        while (!code.equals("MZE") && !code.equals("BNS") && !code.equals("POT") && !code.equals("TEA")) {
+            System.out.println("    Invalid code. Must be MZE, BNS, POT, or TEA.");
+            System.out.print("  Produce code (MZE/BNS/POT/TEA) : ");
+            code = scanner.next().toUpperCase();
+        }
+
+        System.out.print("  Mass in kg                     : ");
+        double mass = scanner.nextDouble();
+        while (mass <= 0 || mass > 5000) {
+            System.out.println("    Mass must be above 0 and not more than 5000. Please try again.");
+            System.out.print("  Mass in kg                     : ");
+            mass = scanner.nextDouble();
+        }
+
+        System.out.print("  Quality score (0-100)          : ");
+        int score = scanner.nextInt();
+        while (score < 0 || score > 100) {
+            System.out.println("    Quality score must be between 0 and 100. Please try again.");
+            System.out.print("  Quality score (0-100)          : ");
+            score = scanner.nextInt();
+        }
+
+        double basePrice = getBasePrice(code);
+        double gradeMult = getGradeMultiplier(score);
+        double catMult = getCatMultiplier(code);
+        String gradeLetter = getGradeLetter(score);
+
+        double step1 = mass * basePrice;
+        double step2 = step1 * gradeMult;
+        double step3 = step2 * catMult;
+        double commission = (score < 50) ? 0.0 : (step3 * 0.05);
+        double transport  = (score < 50) ? 0.0 : (mass * 2.0);
+        double netPayable = (score < 50) ? 0.0 : (step3 - commission - transport);
+
+        System.out.printf("%n  Delivery recorded. %s%n", gradeLetter);
+        System.out.printf("    Base value        %7.1f x %5.2f        =   %10.2f%n", mass, basePrice, step1);
+        System.out.printf("    %-17s       x %5.2f        =   %10.2f%n", gradeLetter, gradeMult, step2);
+        System.out.printf("    Category Multiplier       x %5.2f        =   %10.2f%n", catMult, step3);
+        System.out.printf("    Commission 5%%                            -   %10.2f%n", commission);
+        System.out.printf("    Transport levy    %7.1f x  2.00        -   %10.2f%n", mass, transport);
+        System.out.printf("    NET PAYABLE                              =   %10.2f MUR%n", netPayable);
+    }
+
+    public static void showSeasonFigures() {
+        double[][] sampleGrid = {
+                { 412.5, 236.0,   0.0, 88.3 },
+                { 180.0, 390.5, 150.0,  0.0 }
+        };
+        printWeeklyVolumeGrid(sampleGrid);
+    }
+
+    public static double getGradeMultiplier(int score) {
+        if (score >= 85) return 1.15;
+        else if (score >= 70) return 1.00;
+        else if (score >= 50) return 0.85;
+        else return 0.00;
+    }
+
+    public static String getGradeLetter(int score) {
+        if (score >= 85) return "Grade A";
+        else if (score >= 70) return "Grade B";
+        else if (score >= 50) return "Grade C";
+        else return "REJECT";
+    }
+
+    public static double getBasePrice(String code) {
+        switch (code.toUpperCase()) {
+            case "MZE": return 30.0;
+            case "BNS": return 90.0;
+            case "POT": return 45.0;
+            case "TEA": return 25.0;
+            default: return 0.0;
+        }
+    }
+
+    public static double getCatMultiplier(String code) {
+        switch (code.toUpperCase()) {
+            case "POT": return 0.90;
+            case "TEA": return 1.10;
+            default: return 1.00;
+        }
+    }
+
+    public static double calculatePayment(double mass, double basePrice, double gradeMult, double catMult, int score) {
+        if (score < 50) return 0.0;
+        double step3 = mass * basePrice * gradeMult * catMult;
+        double commission = step3 * 0.05;
+        double transport = mass * 2.0;
+        return step3 - commission - transport;
+    }
+
+
+    //Overloaded version:
+    public static double calculatePayment(double mass, String code, int score) {
+        double basePrice = getBasePrice(code);
+        double gradeMult = getGradeMultiplier(score);
+        double catMult = getCatMultiplier(code);
+        return calculatePayment(mass, basePrice, gradeMult, catMult, score);
+    }
+
+    public static void printWeeklyVolumeGrid(double[][] weeklyData) {
+        System.out.println("\n  Weekly volume grid (kg)");
+        System.out.println("    Week     MZE      BNS      POT      TEA     Total");
+        for (int w = 0; w < weeklyData.length; w++) {
+            double weekTotal = 0.0;
+            System.out.printf("    %4d", (w + 1));
+            for (int crop = 0; crop < 4; crop++) {
+                double kg = weeklyData[w][crop];
+                System.out.printf(" %8.1f", kg);
+                weekTotal += kg;
+            }
+            System.out.printf(" %9.1f%n", weekTotal);
+        }
+    }
+}
