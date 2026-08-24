@@ -92,9 +92,11 @@ public class RekoltTracker {
             week = scanner.nextInt();
         }
 
-        double basePrice = getBasePrice(code);
+        // Polymorphic Produce object lookup
+        Produce crop = ProduceFactory.getProduce(code);
+        double basePrice = crop.getBasePrice();
         double gradeMult = getGradeMultiplier(score);
-        double catMult = getCatMultiplier(code);
+        double catMult = crop.getCategoryMultiplier();
         String gradeLetter = getGradeLetter(score);
 
         double step1 = mass * basePrice;
@@ -111,7 +113,7 @@ public class RekoltTracker {
 
         // Create delivery record & add to collection
         String deliveryId = String.format("D-%d", 1001 + deliveries.size());
-        Delivery d = new Delivery(deliveryId, memberId, memberName, code, mass, score, week, netPayable);
+        Delivery d = new Delivery(deliveryId, memberId, memberName, crop, mass, score, week, netPayable);
         deliveries.add(d);
 
         // Update weekly matrix
@@ -175,21 +177,13 @@ public class RekoltTracker {
     }
 
     public static double getBasePrice(String code) {
-        switch (code.toUpperCase()) {
-            case "MZE": return 30.0;
-            case "BNS": return 90.0;
-            case "POT": return 45.0;
-            case "TEA": return 25.0;
-            default: return 0.0;
-        }
+        Produce p = ProduceFactory.getProduce(code);
+        return (p != null) ? p.getBasePrice() : 0.0;
     }
 
     public static double getCatMultiplier(String code) {
-        switch (code.toUpperCase()) {
-            case "POT": return 0.90;
-            case "TEA": return 1.10;
-            default: return 1.00;
-        }
+        Produce p = ProduceFactory.getProduce(code);
+        return (p != null) ? p.getCategoryMultiplier() : 1.0;
     }
 
     public static int getCropIndex(String code) {
@@ -201,19 +195,17 @@ public class RekoltTracker {
         return -1;
     }
 
-    public static double calculatePayment(double mass, double basePrice, double gradeMult, double catMult, int score) {
+    public static double calculatePayment(double mass, Produce crop, int score) {
         if (score < 50) return 0.0;
-        double step3 = mass * basePrice * gradeMult * catMult;
+        double step3 = mass * crop.getBasePrice() * getGradeMultiplier(score) * crop.getCategoryMultiplier();
         double commission = step3 * 0.05;
         double transport = mass * 2.0;
         return step3 - commission - transport;
     }
 
     public static double calculatePayment(double mass, String code, int score) {
-        double basePrice = getBasePrice(code);
-        double gradeMult = getGradeMultiplier(score);
-        double catMult = getCatMultiplier(code);
-        return calculatePayment(mass, basePrice, gradeMult, catMult, score);
+        Produce crop = ProduceFactory.getProduce(code);
+        return calculatePayment(mass, crop, score);
     }
 
     public static void printWeeklyVolumeGrid(double[][] weeklyData) {
