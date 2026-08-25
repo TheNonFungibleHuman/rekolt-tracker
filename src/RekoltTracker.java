@@ -9,6 +9,7 @@ public class RekoltTracker {
     public static final String[] PRODUCE_CODES = { "MZE", "BNS", "POT", "TEA" };
     public static final double[] BASE_PRICES   = {  30.0,  90.0,  45.0,  25.0 };
 
+    private static HashMap<String, Member> membersMap = new HashMap<>();
     private static ArrayList<Delivery> deliveries = new ArrayList<>();
     private static double[][] weeklyVolume = new double[20][4];
     private static HashMap<String, Double> memberTotals = new HashMap<>();
@@ -98,30 +99,34 @@ public class RekoltTracker {
         double gradeMult = getGradeMultiplier(score);
         double catMult = crop.getCategoryMultiplier();
         String gradeLetter = getGradeLetter(score);
-
         double step1 = mass * basePrice;
         double step2 = step1 * gradeMult;
         double step3 = step2 * catMult;
         double commission = (score < 50) ? 0.0 : (step3 * 0.05);
         double transport  = (score < 50) ? 0.0 : (mass * 2.0);
         double netPayable = (score < 50) ? 0.0 : (step3 - commission - transport);
-
-        // Update member aggregations after netPayable is calculated
+        // Update member aggregations
         memberTotals.put(memberId, memberTotals.getOrDefault(memberId, 0.0) + netPayable);
         memberNames.put(memberId, memberName);
         distinctMembers.add(memberId);
-
         // Create delivery record & add to collection
         String deliveryId = String.format("D-%d", 1001 + deliveries.size());
         Delivery d = new Delivery(deliveryId, memberId, memberName, crop, mass, score, week, netPayable);
         deliveries.add(d);
+
+        // Group delivery into Member domain object
+        Member member = membersMap.get(memberId);
+        if (member == null) {
+            member = new Member(memberId, memberName);
+            membersMap.put(memberId, member);
+        }
+        member.addDelivery(d);
 
         // Update weekly matrix
         int cropIdx = getCropIndex(code);
         if (cropIdx != -1) {
             weeklyVolume[week - 1][cropIdx] += mass;
         }
-
         System.out.printf("%n  Delivery %s recorded. %s%n", deliveryId, gradeLetter);
         System.out.printf("    Base value        %7.1f x %5.2f        =   %10.2f%n", mass, basePrice, step1);
         System.out.printf("    %-17s       x %5.2f        =   %10.2f%n", gradeLetter, gradeMult, step2);
@@ -130,13 +135,11 @@ public class RekoltTracker {
         System.out.printf("    Transport levy    %7.1f x  2.00        -   %10.2f%n", mass, transport);
         System.out.printf("    NET PAYABLE                              =   %10.2f MUR%n", netPayable);
     }
-
     public static void showSeasonFigures() {
         if (deliveries.isEmpty()) {
             System.out.println("\n  No deliveries recorded yet this season.");
             return;
         }
-
         // 1. Total payment per member
         System.out.println("\n  Total payment per member (MUR)");
         for (String id : distinctMembers) {
@@ -144,10 +147,8 @@ public class RekoltTracker {
             double total = memberTotals.getOrDefault(id, 0.0);
             System.out.printf("    %-7s %-20s %10.2f%n", id, name, total);
         }
-
         // 2. Weekly volume grid
         printWeeklyVolumeGrid(weeklyVolume);
-
         // 3. Top five deliveries by value
         System.out.println("\n  Top five deliveries by value");
         ArrayList<Delivery> sortedDeliveries = new ArrayList<>(deliveries);
@@ -161,31 +162,26 @@ public class RekoltTracker {
                     d.getMass(), grade, d.getNetPayable());
         }
     }
-
     public static double getGradeMultiplier(int score) {
         if (score >= 85) return 1.15;
         else if (score >= 70) return 1.00;
         else if (score >= 50) return 0.85;
         else return 0.00;
     }
-
     public static String getGradeLetter(int score) {
         if (score >= 85) return "Grade A";
         else if (score >= 70) return "Grade B";
         else if (score >= 50) return "Grade C";
         else return "REJECT";
     }
-
     public static double getBasePrice(String code) {
         Produce p = ProduceFactory.getProduce(code);
         return (p != null) ? p.getBasePrice() : 0.0;
     }
-
     public static double getCatMultiplier(String code) {
         Produce p = ProduceFactory.getProduce(code);
         return (p != null) ? p.getCategoryMultiplier() : 1.0;
     }
-
     public static int getCropIndex(String code) {
         for (int i = 0; i < PRODUCE_CODES.length; i++) {
             if (PRODUCE_CODES[i].equalsIgnoreCase(code)) {
@@ -194,7 +190,6 @@ public class RekoltTracker {
         }
         return -1;
     }
-
     public static double calculatePayment(double mass, Produce crop, int score) {
         if (score < 50) return 0.0;
         double step3 = mass * crop.getBasePrice() * getGradeMultiplier(score) * crop.getCategoryMultiplier();
@@ -202,12 +197,10 @@ public class RekoltTracker {
         double transport = mass * 2.0;
         return step3 - commission - transport;
     }
-
     public static double calculatePayment(double mass, String code, int score) {
         Produce crop = ProduceFactory.getProduce(code);
         return calculatePayment(mass, crop, score);
     }
-
     public static void printWeeklyVolumeGrid(double[][] weeklyData) {
         System.out.println("\n  Weekly volume grid (kg)");
         System.out.println("    Week     MZE      BNS      POT      TEA     Total");
