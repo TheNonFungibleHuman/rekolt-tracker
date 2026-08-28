@@ -35,7 +35,7 @@ public class RekoltTracker {
                         showSeasonFigures();
                         break;
                     case 3:
-                        System.out.println("  (Season report generation is coming in Objective 6)");
+                        generateSeasonReport();
                         break;
                     case 4:
                         System.out.println("  Goodbye.");
@@ -162,6 +162,29 @@ public class RekoltTracker {
                     d.getMass(), grade, d.getNetPayable());
         }
     }
+
+    public static void generateSeasonReport() {
+        if (deliveries.isEmpty()) {
+            System.out.println("\n  No deliveries recorded yet this season. Record deliveries first.");
+            return;
+        }
+
+        String outputPath = "output/season-report.docx";
+        try {
+            System.out.printf("\n  Writing %s ... %d member sections, done.%n", outputPath, membersMap.size());
+            WordReportGenerator.generateReport(outputPath, deliveries, membersMap, weeklyVolume);
+            System.out.println("  Report generated successfully: " + outputPath);
+        } catch (java.io.FileNotFoundException e) {
+            System.out.println("\n  ERROR: Cannot write to " + outputPath + ".");
+            System.out.println("  " + e.getMessage());
+        } catch (java.nio.file.AccessDeniedException e) {
+            System.out.println("\n  ERROR: Permission denied creating " + outputPath + ".");
+            System.out.println("  " + e.getMessage());
+        } catch (Exception e) {
+            System.out.println("\n  ERROR: Failed to generate season report: " + e.getMessage());
+        }
+    }
+
     public static double getGradeMultiplier(int score) {
         if (score >= 85) return 1.15;
         else if (score >= 70) return 1.00;
