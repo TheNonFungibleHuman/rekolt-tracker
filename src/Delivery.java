@@ -1,4 +1,4 @@
-public class Delivery implements Payable {
+public class Delivery implements Payable, Comparable<Delivery> {
     private String deliveryId;
     private String memberId;
     private String memberName;
@@ -63,5 +63,15 @@ public class Delivery implements Payable {
     public String getPaymentSummary() {
         return String.format("%s | %s | %.1f kg %s | Net: %.2f MUR",
                 deliveryId, memberId, mass, getProduceCode(), netPayable);
+    }
+
+    @Override
+    public int compareTo(Delivery other) {
+        if (other == null) return 1;
+        // Primary ordering: Net payable descending (highest value first)
+        int cmp = Double.compare(other.netPayable, this.netPayable);
+        if (cmp != 0) return cmp;
+        // Secondary ordering: Delivery ID ascending
+        return this.deliveryId.compareTo(other.deliveryId);
     }
 }

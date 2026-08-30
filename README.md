@@ -97,7 +97,25 @@ The cooperative processes four crops with distinct base prices and category mult
 
 ---
 
-## 4. Input Validation & Crash Protection
+## 4. Type Selection & Arithmetic Precision Decisions
+
+When designing the payment calculation engine and domain models for REKOLT, I made deliberate choices regarding data types and mathematical precision to guarantee that every planter's payout is accurate to the exact cent:
+
+* **Why I chose `double` for mass, prices, and financial amounts:**
+  Produce mass is continuous (e.g. `236.0 kg`), crop base prices have decimal values, and multipliers (`1.15`, `0.85`, `0.90`, `1.10`, `0.05`) require floating-point arithmetic. I chose Java's 64-bit `double` because it offers 15–17 significant decimal digits of precision, avoiding premature rounding errors when chaining operations across the 5 steps.
+
+* **Why I chose `int` for quality scores and delivery weeks:**
+  Quality scores are given by intake clerks as whole integer ratings from $0$ to $100$, and delivery weeks represent discrete calendar intake periods from Week $1$ to Week $20$. Using `int` naturally enforces these whole-number domain constraints.
+
+* **Why I kept intermediate calculations unrounded:**
+  In financial systems, rounding at intermediate steps (Step 1, Step 2, or Step 3) creates accumulating rounding drift. I maintained all intermediate values at full `double` precision during arithmetic, applying 2-decimal rounding (`%.2f`) only at the final presentation layer (terminal output, summaries, and Word tables). This guarantees exact cent-level matching with the specification.
+
+* **Why I chose `String` for identifiers (`memberId`, `deliveryId`, `produceCode`):**
+  Member IDs (e.g. `M-0042`) and delivery IDs (e.g. `D-1001`) contain alphabetic prefixes, hyphens, and leading zeros. Numeric types would strip leading zeros (turning `0042` into `42`) and fail on hyphens. `String` paired with regular expressions (`^M-\d{4}$`) ensures format integrity.
+
+---
+
+## 5. Input Validation & Crash Protection
 
 In accordance with Section 4 of the specification, every prompt validates input format and range before proceeding:
 * **Member Identifier**: Validates format `^M-\d{4}$` (the letter `M`, a hyphen, and 4 digits, e.g. `M-0042`).
@@ -109,7 +127,7 @@ In accordance with Section 4 of the specification, every prompt validates input 
 
 ---
 
-## 5. Verification Sample Runs
+## 6. Verification Sample Runs
 
 ### Test Delivery 1: Grade A Beans (`BNS`)
 * **Input:** Member `M-0042 Devi Ramjaun`, Crop `BNS`, Mass `236.0 kg`, Quality `91`, Week `3`.
@@ -133,7 +151,7 @@ In accordance with Section 4 of the specification, every prompt validates input 
 
 ---
 
-## 6. Official Word Settlement Report (`output/season-report.docx`)
+## 7. Official Word Settlement Report (`output/season-report.docx`)
 
 When selecting menu **Option 3**, the system generates an audit-grade Word document containing:
 1. **Executive Cover Banner & Summary Table**: High-level season KPIs (total farmers, volume, payouts).
