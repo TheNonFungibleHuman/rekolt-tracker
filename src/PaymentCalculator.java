@@ -5,6 +5,11 @@ public class PaymentCalculator {
         Scanner scanner = new Scanner(System.in);
         System.out.print("Member ID: ");
         String memberId = scanner.next();
+        while (!memberId.matches("^M-\\d{4}$")) {
+            System.out.println("  Member identifier must be the letter M, a hyphen, and 4 digits (e.g. M-0042). Please try again.");
+            System.out.print("Member ID: ");
+            memberId = scanner.next();
+        }
 
         System.out.print("Produce code (MZE/BNS/POT/TEA): ");
         String code = scanner.next().toUpperCase();
@@ -15,18 +20,38 @@ public class PaymentCalculator {
         }
 
         System.out.print("Mass in kg: ");
+        while (!scanner.hasNextDouble()) {
+            System.out.println("  Mass must be a numeric value greater than 0 and not more than 5000. Please try again.");
+            System.out.print("Mass in kg: ");
+            scanner.next();
+        }
         double mass = scanner.nextDouble();
         while (mass <= 0 || mass > 5000) {
             System.out.println("  Mass must be above 0 and not more than 5000. Please try again.");
             System.out.print("Mass in kg: ");
+            while (!scanner.hasNextDouble()) {
+                System.out.println("  Mass must be a numeric value greater than 0 and not more than 5000. Please try again.");
+                System.out.print("Mass in kg: ");
+                scanner.next();
+            }
             mass = scanner.nextDouble();
         }
 
         System.out.print("Quality score (0-100): ");
+        while (!scanner.hasNextInt()) {
+            System.out.println("  Quality score must be a whole number from 0 to 100. Please try again.");
+            System.out.print("Quality score (0-100): ");
+            scanner.next();
+        }
         int score = scanner.nextInt();
         while (score < 0 || score > 100) {
             System.out.println("  Quality score must be between 0 and 100. Please try again.");
             System.out.print("Quality score (0-100): ");
+            while (!scanner.hasNextInt()) {
+                System.out.println("  Quality score must be a whole number from 0 to 100. Please try again.");
+                System.out.print("Quality score (0-100): ");
+                scanner.next();
+            }
             score = scanner.nextInt();
         }
 
