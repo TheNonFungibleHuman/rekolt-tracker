@@ -28,7 +28,6 @@ mvn exec:java
 
 ## 2. Project Architecture & Directory Layout
 
-The repository is structured strictly in accordance with **Section 6** of the assessment specification:
 
 ```text
 rekolt-tracker/
@@ -105,19 +104,17 @@ When designing the payment calculation engine and domain models for REKOLT, I ma
   Produce mass is continuous (e.g. `236.0 kg`), crop base prices have decimal values, and multipliers (`1.15`, `0.85`, `0.90`, `1.10`, `0.05`) require floating-point arithmetic. I chose Java's 64-bit `double` because it offers 15–17 significant decimal digits of precision, avoiding premature rounding errors when chaining operations across the 5 steps.
 
 * **Why I chose `int` for quality scores and delivery weeks:**
-  Quality scores are given by intake clerks as whole integer ratings from $0$ to $100$, and delivery weeks represent discrete calendar intake periods from Week $1$ to Week $20$. Using `int` naturally enforces these whole-number domain constraints.
+  Quality scores are given by intake clerks as whole integer ratings from $0$ to $100$, and delivery weeks represent calendar intake periods from Week $1$ to Week $20$. Using `int` enforces these whole-number domain constraints.
 
 * **Why I kept intermediate calculations unrounded:**
-  In financial systems, rounding at intermediate steps (Step 1, Step 2, or Step 3) creates accumulating rounding drift. I maintained all intermediate values at full `double` precision during arithmetic, applying 2-decimal rounding (`%.2f`) only at the final presentation layer (terminal output, summaries, and Word tables). This guarantees exact cent-level matching with the specification.
+  In financial systems, rounding at intermediate steps (Step 1, Step 2, or Step 3) creates accumulating rounding drift. I maintained all intermediate values at full `double` precision during arithmetic, applying 2-decimal rounding (`%.2f`) only at the final presentation layer (terminal output, summaries, and Word tables).
 
 * **Why I chose `String` for identifiers (`memberId`, `deliveryId`, `produceCode`):**
-  Member IDs (e.g. `M-0042`) and delivery IDs (e.g. `D-1001`) contain alphabetic prefixes, hyphens, and leading zeros. Numeric types would strip leading zeros (turning `0042` into `42`) and fail on hyphens. `String` paired with regular expressions (`^M-\d{4}$`) ensures format integrity.
+  Member IDs (e.g. `M-0042`) and delivery IDs (e.g. `D-1001`) contain alphabetic prefixes, hyphens, and leading zeros. Numeric types would strip leading zeros (turning `0042` into `42`) and fail on hyphens. `String` paired with regular expressions (`^M-\d{4}$`) ensures alignment with formatting.
 
 ---
 
 ## 5. Input Validation & Crash Protection
-
-In accordance with Section 4 of the specification, every prompt validates input format and range before proceeding:
 * **Member Identifier**: Validates format `^M-\d{4}$` (the letter `M`, a hyphen, and 4 digits, e.g. `M-0042`).
 * **Member Name**: Rejects empty or whitespace-only strings.
 * **Produce Code**: Accepts `MZE`, `BNS`, `POT`, `TEA` (case-insensitive).
