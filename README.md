@@ -35,7 +35,7 @@ rekolt-tracker/
 ├── .gitignore                          # Excludes build output, class files, and IDE caches
 ├── pom.xml                             # Maven build descriptor (Java 17, Apache POI)
 ├── docs/
-│   ├── setup/                          # Objective 1: JDK, IDE and environment setup evidence
+│   ├── setup/                          # Objective 1: JDK, IDE, and environment setup evidence
 │   │   ├── rekolt-shot.png             # JDK 17 environment verification
 │   │   └── rekolt-shot2.png            # IntelliJ IDEA project configuration
 │   ├── collections-rationale.md        # Objective 3: Defense of Map, Set, and Array structures
@@ -44,8 +44,7 @@ rekolt-tracker/
 │       ├── design-v1.pdf               # Objective 4: Initial on-paper design specification
 │       ├── design-v2.pdf               # Objective 5: Final as-built system design specification
 │       ├── change-log.md               # Objective 5: Log of architectural refinements from v1.0
-│       ├── REKOLT-As-Built-UML-Class-Diagram.tldraw # Native tldraw vector UML Class Diagram
-│       └── REKOLT-Report-Generation-Sequence-Diagram.tldraw # Native tldraw vector Sequence Diagram
+│       
 ├── git/                                # Objective 2: Git version control and branch commit graphs
 │   ├── git log.png                     # Visual git log history
 │   ├── git log graph.png               # Git branching and merge topology graph
@@ -65,7 +64,8 @@ rekolt-tracker/
     ├── WordReportGenerator.java        # OpenXML document generator and run logger
     ├── RekoltTracker.java              # Controller & CLI interactive menu shell
     ├── PaymentCalculator.java          # Objective 1 stand-alone 5-step calculator
-    └── Main.java                       # Polymorphic smoke test harness
+    └── Main.java                       # Main.java file that routes to RekoltTracker.java
+
 ```
 
 ---
